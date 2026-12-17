@@ -456,7 +456,7 @@ function drawAnnotated(srcImg, a, tag){
   ctx.drawImage(srcImg,0,0,W,H);
 
   var base=Math.max(W,H);
-  var fs=Math.round(base*0.019);
+  var fs=Math.round(base*0.026);
   var pad=Math.round(base*0.012);
   var lw=Math.max(2,Math.round(base*0.0022));
 
@@ -633,6 +633,15 @@ function renderResults(images, parsed){
       var c=drawAnnotated(im.img, a, tags[i]);
       out.src=c.toDataURL('image/png');
       canvasToBlob(c).then(function(b){ blobs.v=b; });
+      out.style.cursor='zoom-in';
+      out.title='دوس لتكبير الصورة';
+      out.onclick=function(){
+        var b=blobs.v; if(!b) return;
+        var u=URL.createObjectURL(b);
+        var w=window.open(u,'_blank');
+        if(!w){ downloadBlob(b,'chart-'+i+'.png'); }
+        setTimeout(function(){ URL.revokeObjectURL(u); },60000);
+      };
     }catch(e){
       out.src=im.dataUrl;
     }
