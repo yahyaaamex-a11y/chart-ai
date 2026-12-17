@@ -499,7 +499,7 @@ function drawAnnotated(srcImg, a, tag){
     ctx.beginPath(); ctx.moveTo(0,y1); ctx.lineTo(W,y1); ctx.moveTo(0,y2); ctx.lineTo(W,y2); ctx.stroke();
     ctx.restore();
     var ztxt=((isDem?'طلب':'عرض')+(z.price?'  '+z.price:''));
-    label(ztxt, pad, (y1+y2)/2, isDem?COL.demandLine:COL.supplyLine, 'left');
+    label(ztxt, W-pad, (y1+y2)/2, isDem?COL.demandLine:COL.supplyLine, 'right');
   }
 
   /* levels */
@@ -531,7 +531,7 @@ function drawAnnotated(srcImg, a, tag){
     var tw2=ctx.measureText(head).width;
     var bh2=Math.round(fs*1.6);
     ctx.fillStyle='rgba(6,10,20,0.8)';
-    var bx3=W-pad-Math.round(tw2+pad*1.4), by3=H-pad-bh2;
+    var bx3=pad, by3=H-pad-bh2;
     roundRect(ctx,bx3,by3,Math.round(tw2+pad*1.4),bh2,Math.round(bh2*0.3)); ctx.fill();
     ctx.strokeStyle='rgba(120,160,255,0.8)'; ctx.lineWidth=Math.max(1.5,Math.round(lw*0.7)); ctx.stroke();
     ctx.fillStyle='#cfe0ff';
