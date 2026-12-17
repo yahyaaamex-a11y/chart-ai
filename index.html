@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>تحليل الشارت</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0a1020;--card:#121c2f;--card2:#0f1727;--line:#233149;--txt:#e9eefb;--muted:#8fa2c4;
+  --up:#22c07a;--down:#ff5f5f;--gold:#f2b62d;--accent:#4c8dff;--warn:#ffb020;--err:#ff5a5a;
+  --radius:16px;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Kufi Arabic","Cairo",Tahoma,Arial,sans-serif;
+  font-size:16px;line-height:1.6;
+  padding:0 0 96px;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(10,16,32,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.hd h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.2px}
+.hd .sub{font-size:11px;color:var(--muted);font-weight:500;margin-top:-2px}
+.iconbtn{
+  border:1px solid var(--line);background:var(--card);color:var(--txt);
+  border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.iconbtn:active{transform:scale(.97)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:14px 0}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .n{
+  width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none
+}
+p{margin:0 0 10px}
+small,.muted{color:var(--muted)}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+label.fld{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+input[type=password],input[type=text]{
+  width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+  border-radius:12px;padding:12px 12px;font-size:15px;font-family:inherit;
+}
+input[type=password]:focus,input[type=text]:focus{outline:2px solid var(--accent);outline-offset:0}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:0;border-radius:14px;padding:13px 16px;font-size:15px;font-weight:800;
+  font-family:inherit;cursor:pointer;width:100%;
+}
+.btn:active{transform:scale(.99)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.btn-sm{padding:9px 12px;font-size:13px;border-radius:11px;width:auto}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.slot{
+  border:1.5px dashed var(--line);border-radius:14px;padding:14px;background:var(--card2);
+  text-align:center;position:relative;overflow:hidden;
+}
+.slot .ttl{font-size:13.5px;font-weight:800;margin-bottom:2px}
+.slot .tf{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.slot .pick{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:10px 14px;font-size:13.5px;font-weight:700;cursor:pointer
+}
+.slot input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.slot.has{border-style:solid;border-color:var(--accent)}
+.slot img.prev{max-width:100%;border-radius:10px;display:block;margin:0 auto;max-height:190px}
+.slot .meta{font-size:11.5px;color:var(--muted);margin-top:8px;word-break:break-all}
+.slots{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){.slots{grid-template-columns:1fr 1fr}}
+.bar{
+  position:fixed;bottom:0;right:0;left:0;z-index:30;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,rgba(10,16,32,.98),rgba(10,16,32,.86));
+  border-top:1px solid var(--line);
+}
+.bar .inner{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.bar .btn{flex:1}
+.alert{border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;border:1px solid;display:none}
+.alert.show{display:block}
+.alert.err{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.5);color:#ffd7d7}
+.alert.ok{background:rgba(34,192,122,.1);border-color:rgba(34,192,122,.45);color:#d6ffe9}
+.alert.warn{background:rgba(255,176,32,.1);border-color:rgba(255,176,32,.45);color:#ffe9c2}
+.alert b{display:block;margin-bottom:2px}
+.alert code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;font-size:12px;direction:ltr;display:inline-block}
+.spin{width:16px;height:16px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.res{margin:16px 0}
+.res .shot{background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.res .shot img{width:100%;display:block}
+.res .tf-badge{
+  display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:800;
+  border-radius:8px;padding:3px 9px;margin-bottom:8px
+}
+.bias{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pill{font-size:12.5px;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2)}
+.pill.up{color:var(--up);border-color:rgba(34,192,122,.5)}
+.pill.down{color:var(--down);border-color:rgba(255,95,95,.5)}
+.pill.neu{color:var(--gold);border-color:rgba(242,182,45,.5)}
+ul.lv{list-style:none;margin:8px 0 0;padding:0}
+ul.lv li{
+  display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px
+}
+ul.lv li:last-child{border-bottom:0}
+ul.lv .k{font-weight:800;flex:none;min-width:70px}
+ul.lv .k.sup{color:var(--up)}
+ul.lv .k.res{color:var(--down)}
+ul.lv .k.dem{color:#5ec8ff}
+ul.lv .k.supp{color:#ff9f5e}
+ul.lv .px{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:700;direction:ltr}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions .btn{width:auto;flex:1 1 120px}
+details.help summary{
+  cursor:pointer;font-weight:800;font-size:15px;padding:4px 0;list-style:none;display:flex;align-items:center;gap:8px
+}
+details.help summary::-webkit-details-marker{display:none}
+details.help summary:after{content:"▾";margin-right:auto;color:var(--muted)}
+details.help[open] summary:after{content:"▴"}
+details.help .body{font-size:14px;color:#cfdaee;margin-top:8px}
+details.help ol{padding-right:18px;margin:8px 0}
+details.help li{margin-bottom:6px}
+a{color:#7fb0ff}
+.foot{text-align:center;font-size:11.5px;color:var(--muted);padding:6px 0 24px}
+.keyrow{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);word-break:break-all}
+.sep{height:1px;background:var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hd">
+    <div>
+      <h1>تحليل الشارت</h1>
+      <div class="sub">ارفع صورة الشارت ← يرجعلك التحليل والمستويات مرسومة</div>
+    </div>
+    <button class="iconbtn" id="btnSettings" type="button">⚙️ الإعدادات</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div id="alertBox" class="alert err"></div>
+
+  <!-- API key -->
+  <section class="card" id="settingsCard">
+    <h2><span class="n">1</span> مفتاح Gemini</h2>
+    <div id="keyMissing">
+      <p class="hint" style="margin-top:0">الصفحة دي بتشتغل بمفتاح Gemini API بتاعك. المفتاح بيتخزن في المتصفح ده بس — مش في الكود ومش في أي سيرفر.</p>
+      <label class="fld" for="keyInput">الصق المفتاح هنا</label>
+      <input id="keyInput" type="password" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="AIza...">
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-primary btn-sm" id="btnSaveKey" type="button">حفظ المفتاح</button>
+        <button class="btn btn-ghost btn-sm" id="btnGetKey" type="button">هات مفتاح</button>
+      </div>
+      <p class="hint">المفتاح مجاني من Google AI Studio: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — دوس «Create API key» واختار مشروع، وانقل المفتاح هنا.</p>
+    </div>
+    <div id="keySaved" style="display:none">
+      <div class="keyrow"><span id="keyMask">••••••••</span></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-ghost btn-sm" id="btnChangeKey" type="button">تغيير المفتاح</button>
+        <button class="btn btn-ghost btn-sm" id="btnDelKey" type="button">حذف المفتاح</button>
+      </div>
+      <p class="hint">المفتاح متخزن على الجهاز ده بس. لو مسحت بيانات المتصفح هتحتاج تدخله تاني.</p>
+    </div>
+  </section>
+
+  <!-- Images -->
+  <section class="card">
+    <h2><span class="n">2</span> صور الشارت</h2>
+    <div class="slots">
+      <div class="slot" id="slotHtf">
+        <div class="ttl">الفريم الأكبر</div>
+        <div class="tf">مثال: 4 ساعات أو يومي</div>
+        <div class="pick" id="pickHtf">📷 اختار صورة</div>
+        <div class="meta" id="metaHtf">مش مرفوعة</div>
+        <input type="file" id="fileHtf" accept="image/*">
+      </div>
+      <div class="slot" id="slotLtf">
+        <div class="ttl">الفريم الأصغر</div>
+        <div class="tf">مثال: ساعة أو 15 دقيقة</div>
+        <div class="pick" id="pickLtf">📷 اختار صورة</div>
+        <div class="meta" id="metaLtf">مش مرفوعة</div>
+        <input type="file" id="fileLtf" accept="image/*">
+      </div>
+    </div>
+    <p class="hint">صورة واحدة كفاية. لما ترفع الاتنين، التحليل بيبقى أدق لأني بقارن الفريمين ببعض.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-ghost btn-sm" id="btnReset" type="button">تفريغ الصور</button>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <div id="results"></div>
+
+  <!-- How to use -->
+  <section class="card">
+    <details class="help" open>
+      <summary>إزاي تستخدمها</summary>
+      <div class="body">
+        <ol>
+          <li>هات مفتاح Gemini من <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> مرة واحدة بس، والصقه فوق واحفظه.</li>
+          <li>صوّر الشارت من المنصة (سكرين شوت). يفضل تقفل المؤشرات الزيادة وتكبر الشارت قبل التصوير.</li>
+          <li>حط صورة الفريم الأكبر في الخانة الأولى، والفريم الأصغر في التانية.</li>
+          <li>دوس <b>حلّل الشارت</b> واستنى 10–30 ثانية.</li>
+          <li>هتلاقي التحليل مكتوب، والصورة نفسها ومستوياتها مرسومة عليها. دوس <b>حفظ</b> أو <b>مشاركة</b>.</li>
+        </ol>
+        <p class="hint" style="color:#ffd9a3">تنبيه مهم: الأرقام والمستويات بتتقرأ من الصورة، فبتبقى تقريبية. استخدمها كتحديد سريع، واتأكد من الأسعار على المنصة قبل أي دخول.</p>
+        <p class="hint">الصور بتروح لـ Gemini API مباشرة من متصفحك. مفيش سيرفر في النص، ومفيش حد تاني بيشوفها.</p>
+      </div>
+    </details>
+  </section>
+
+  <div class="foot">أداة شخصية · الصور والمفتاح على جهازك</div>
+</div>
+
+<div class="bar">
+  <div class="inner">
+    <button class="btn btn-primary" id="btnRun" type="button">حلّل الشارت</button>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var LS_KEY='chartai.key.v1', LS_MODEL='chartai.model.v1';
+var MODELS=['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest'];
+var MAXDIM=1400;
+var $=function(id){return document.getElementById(id)};
+var state={htf:null,ltf:null,busy:false};
+
+/* ---------------- alerts ---------------- */
+function showAlert(kind,title,detail){
+  var box=$('alertBox');
+  box.className='alert show '+kind;
+  box.textContent='';
+  var b=document.createElement('b'); b.textContent=title; box.appendChild(b);
+  if(detail){ var d=document.createElement('div'); d.textContent=detail; box.appendChild(d); }
+  try{ box.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+}
+function clearAlert(){ var box=$('alertBox'); box.className='alert'; box.textContent=''; }
+
+/* ---------------- api key ---------------- */
+function getKey(){ try{ return (localStorage.getItem(LS_KEY)||'').trim(); }catch(e){ return ''; } }
+function saveKey(k){ try{ localStorage.setItem(LS_KEY,k); }catch(e){} }
+function dropKey(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
+function maskKey(k){ return k.length>10 ? k.slice(0,4)+'••••••••'+k.slice(-4) : '••••••••'; }
+function refreshKeyUI(){
+  var k=getKey();
+  $('keyMissing').style.display = k ? 'none' : 'block';
+  $('keySaved').style.display   = k ? 'block' : 'none';
+  if(k) $('keyMask').textContent = maskKey(k);
+  $('settingsCard').open = !k;
+}
+
+/* ---------------- image loading ---------------- */
+function readImage(file){
+  return new Promise(function(resolve,reject){
+    if(!file) return reject({code:'NO_FILE'});
+    if(!/^image\//.test(file.type||'')) return reject({code:'NOT_IMAGE'});
+    var url=URL.createObjectURL(file);
+    var img=new Image();
+    img.onload=function(){
+      URL.revokeObjectURL(url);
+      if(!img.naturalWidth||!img.naturalHeight) return reject({code:'DECODE'});
+      resolve(img);
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); reject({code:'DECODE'}); };
+    img.src=url;
+  });
+}
+function encodeImage(img){
+  var w=img.naturalWidth, h=img.naturalHeight;
+  var s=Math.min(1, MAXDIM/Math.max(w,h));
+  var cw=Math.max(1,Math.round(w*s)), ch=Math.max(1,Math.round(h*s));
+  var c=document.createElement('canvas'); c.width=cw; c.height=ch;
+  var ctx=c.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cw,ch);
+  ctx.drawImage(img,0,0,cw,ch);
+  var url=c.toDataURL('image/png');
+  if(url.length>2600000){ url=c.toDataURL('image/jpeg',0.92); }
+  var mime=url.substring(5,url.indexOf(';'));
+  return {dataUrl:url, base64:url.split(',')[1], mime:mime, width:cw, height:ch};
+}
+
+/* ---------------- schema + prompt ---------------- */
+var SCHEMA={
+  type:'OBJECT',
+  properties:{
+    images:{type:'ARRAY',items:{type:'OBJECT',properties:{
+      timeframe:{type:'STRING'},
+      trend:{type:'OBJECT',properties:{
+        direction:{type:'STRING',enum:['up','down','range']},
+        strength:{type:'STRING',enum:['weak','medium','strong']},
+        note:{type:'STRING'}
+      },required:['direction','strength','note']},
+      levels:{type:'ARRAY',items:{type:'OBJECT',properties:{
+        kind:{type:'STRING',enum:['support','resistance']},
+        label:{type:'STRING'}, price:{type:'STRING'},
+        y:{type:'NUMBER'}, note:{type:'STRING'}
+      },required:['kind','label','y']}},
+      zones:{type:'ARRAY',items:{type:'OBJECT',properties:{
+        kind:{type:'STRING',enum:['supply','demand']},
+        label:{type:'STRING'}, price:{type:'STRING'},
+        top:{type:'NUMBER'}, bottom:{type:'NUMBER'}, note:{type:'STRING'}
+      },required:['kind','label','top','bottom']}},
+      read:{type:'STRING'}
+    },required:['timeframe','trend','levels','read']}},
+    overall:{type:'OBJECT',properties:{
+      bias:{type:'STRING',enum:['bullish','bearish','neutral']},
+      confluence:{type:'STRING'}, note:{type:'STRING'}
+    },required:['bias','confluence','note']}
+  },
+  required:['images','overall']
+};
+
+function buildPrompt(n){
+  var s='';
+  s+='انت محلل شارتات محترف. هتستلم '+n+' صورة لشارت تداول من نفس الاصل (نفس الاداة او العملة).\n';
+  if(n>1){
+    s+='الصورة رقم 1 هي الفريم الاكبر، والصورة رقم 2 هي الفريم الاصغر.\n';
+  } else {
+    s+='في صورة واحدة بس.\n';
+  }
+  s+='حلل من الصورة نفسها فقط. ممنوع تخترع ارقام مش باينة على المحور.\n\n';
+  s+='رجّع JSON بالمفاتيح دي بالظبط:\n';
+  s+='{\n';
+  s+=' "images":[\n';
+  s+='  {\n';
+  s+='   "timeframe":"اسم الفريم لو باين زي 4H او 1D، لو مش باين سيبها فاضية",\n';
+  s+='   "trend":{"direction":"up|down|range","strength":"weak|medium|strong","note":"جملة قصيرة"},\n';
+  s+='   "levels":[{"kind":"support|resistance","label":"اسم قصير","price":"السعر من المحور كنص او فاضي","y":0.42,"note":"جملة قصيرة"}],\n';
+  s+='   "zones":[{"kind":"supply|demand","label":"اسم قصير","price":"نطاق السعر كنص","top":0.30,"bottom":0.36,"note":"جملة قصيرة"}],\n';
+  s+='   "read":"قراءة الوضع في 2 او 3 جمل"\n';
+  s+='  }\n';
+  s+=' ],\n';
+  s+=' "overall":{"bias":"bullish|bearish|neutral","confluence":"توافق الفريمين في جملة","note":"ملاحظة اخيرة"}\n';
+  s+='}\n\n';
+  s+='قواعد الزامية:\n';
+  s+='1) حقل y هو نسبة من ارتفاع الصورة: 0 = اعلى الصورة، 1 = اسفلها. حدده من مكان المستوى الحقيقي على الشارت، مش من رقم عشوائي.\n';
+  s+='2) من 3 لـ 6 مستويات لكل صورة، مرتبة من الاعلى للاسفل.\n';
+  s+='3) من 0 لـ 3 مناطق لكل صورة. top لازم يكون اكبر من bottom، والاتنين نسبة من الارتفاع.\n';
+  s+='4) في "images" حط تحليل لكل صورة بنفس ترتيب الصور اللي وصلتك. لو صورة واحدة، عنصر واحد بس.\n';
+  s+='5) كل النصوص بالعربي البسيط. اكتب الارقام زي ما هي.\n';
+  s+='6) ممنوع تكتب اي كلام بره الـ JSON. ممنوع تشرح بره.\n';
+  return s;
+}
+
+/* ---------------- gemini call ---------------- */
+function AppErr(code,msg,detail){ this.code=code; this.msg=msg; this.detail=detail||''; }
+
+function apiErrorFor(status,msg){
+  var m=String(msg||'');
+  if(status===400 && /api key not valid|api_key_invalid|invalid api key/i.test(m)) return new AppErr('BAD_KEY','المفتاح غلط','Gemini رفض المفتاح ده. اتأكد إنك ناسخه كامل من AI Studio، أو اعمل مفتاح جديد.');
+  if(status===403) return new AppErr('FORBIDDEN','المفتاح مش مسموح له',m||'المفتاح ممكن يكون مقفول على موقع تاني، أو الـ API نفسه مش مفعّل في المشروع.');
+  if(status===429) return new AppErr('QUOTA','تجاوزت حد الاستخدام','الطبقة المجانية بتاعة Gemini ليها حد في الدقيقة واليوم. استنى شوية وجرب تاني.',m);
+  if(status===413) return new AppErr('TOO_BIG','الصورة كبيرة جدا','صوّر الشارت بحجم أصغر أو قصّه قبل الرفع.',m);
+  return new AppErr('API','حصل خطأ من Gemini',(status?('كود '+status+': '):'')+m);
+}
+
+async function callGemini(key, images){
+  var parts=[{text:buildPrompt(images.length)}];
+  for(var i=0;i<images.length;i++){
+    parts.push({inlineData:{mimeType:images[i].mime,data:images[i].base64}});
+  }
+  var body={
+    contents:[{role:'user',parts:parts}],
+    generationConfig:{temperature:0.15,responseMimeType:'application/json',responseSchema:SCHEMA,maxOutputTokens:4096}
+  };
+  var saved='';
+  try{ saved=localStorage.getItem(LS_MODEL)||''; }catch(e){}
+  var order=[]; 
+  if(saved && MODELS.indexOf(saved)>=0) order.push(saved);
+  MODELS.forEach(function(m){ if(order.indexOf(m)<0) order.push(m); });
+
+  var lastModelErr=null;
+  for(var k=0;k<order.length;k++){
+    var model=order[k];
+    var url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+    var res, raw;
+    try{
+      res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify(body)
+      });
+      raw=await res.text();
+    }catch(netErr){
+      throw new AppErr('NETWORK','مفيش اتصال بـ Gemini','اتأكد من الإنترنت. لو الشبكة بتحجب جوجل، جرّب من شبكة تانية.');
+    }
+    if(!res.ok){
+      var msg=raw;
+      try{ var j=JSON.parse(raw); if(j&&j.error&&j.error.message) msg=j.error.message; }catch(e){}
+      if(res.status===404 || (res.status===400 && /not found|unsupported|not supported/i.test(String(msg)))){
+        lastModelErr=msg; continue;
+      }
+      throw apiErrorFor(res.status,msg);
+    }
+    try{ localStorage.setItem(LS_MODEL,model); }catch(e){}
+    var data;
+    try{ data=JSON.parse(raw); }catch(e){ throw new AppErr('BAD_JSON','الرد مش مقروء','Gemini رجّع رد مش JSON صالح. جرب تاني.'); }
+    var text=extractText(data);
+    if(!text) throw new AppErr('EMPTY','الرد فاضي','Gemini مرجّعش تحليل. جرب تاني، ولو بتكرر جرّب صورة أوضح.');
+    return {model:model, text:text, parsed:parseJsonLoose(text)};
+  }
+  throw new AppErr('NO_MODEL','مفيش موديل متاح','جرب مفتاح تاني أو استنى شوية.',lastModelErr||'');
+}
+
+function extractText(data){
+  try{
+    var cands=data.candidates||[];
+    for(var i=0;i<cands.length;i++){
+      var ps=(cands[i].content&&cands[i].content.parts)||[];
+      var out='';
+      for(var p=0;p<ps.length;p++){ if(ps[p].text) out+=ps[p].text; }
+      if(out.trim()) return out.trim();
+    }
+    if(data.promptFeedback&&data.promptFeedback.blockReason){
+      throw new AppErr('BLOCKED','الصورة اترفضت','جوجل رفضت تحليل الصورة دي. جرب صورة تانية.');
+    }
+  }catch(e){ if(e&&e.code) throw e; }
+  return '';
+}
+
+function parseJsonLoose(text){
+  var t=String(text).trim();
+  t=t.replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  var a=t.indexOf('{'), b=t.lastIndexOf('}');
+  if(a>=0&&b>a) t=t.slice(a,b+1);
+  try{ return {ok:true, value:JSON.parse(t)}; }
+  catch(e){ return {ok:false, raw:text, error:e.message}; }
+}
+
+/* ---------------- drawing ---------------- */
+function roundRect(ctx,x,y,w,h,r){
+  if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); return; }
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function clamp01(v){ var n=Number(v); if(!isFinite(n)) return null; return Math.max(0,Math.min(1,n)); }
+
+function drawAnnotated(srcImg, a, tag){
+  var W=srcImg.naturalWidth, H=srcImg.naturalHeight;
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
+  var ctx=c.getContext('2d');
+  ctx.drawImage(srcImg,0,0,W,H);
+
+  var base=Math.max(W,H);
+  var fs=Math.round(base*0.019);
+  var pad=Math.round(base*0.012);
+  var lw=Math.max(2,Math.round(base*0.0022));
+
+  var COL={
+    resistance:'#ff5f5f', support:'#22c07a',
+    supply:'rgba(255,95,95,0.16)', supplyLine:'#ff5f5f',
+    demand:'rgba(34,192,122,0.16)', demandLine:'#22c07a'
+  };
+
+  function label(text, x, y, color, align){
+    ctx.font='bold '+fs+'px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
+    var tw=ctx.measureText(text).width;
+    var bh=Math.round(fs*1.7);
+    var bw=Math.round(tw+pad*1.6);
+    var bx, tx;
+    if(align==='left'){ bx=x; tx=x+pad*0.8; ctx.textAlign='left'; }
+    else { bx=x-bw; tx=x-pad*0.8; ctx.textAlign='right'; }
+    ctx.fillStyle='rgba(6,10,20,0.82)';
+    roundRect(ctx,bx,y-bh/2,bw,bh,Math.round(bh*0.28)); ctx.fill();
+    ctx.strokeStyle=color; ctx.lineWidth=Math.max(1.5,Math.round(lw*0.7)); ctx.stroke();
+    ctx.fillStyle=color;
+    ctx.fillText(text,tx,y+Math.round(fs*0.34));
+  }
+
+  /* zones */
+  var zones=Array.isArray(a&&a.zones)?a.zones:[];
+  for(var i=0;i<zones.length;i++){
+    var z=zones[i]||{};
+    var t=clamp01(z.top), b=clamp01(z.bottom);
+    if(t===null||b===null) continue;
+    var y1=Math.min(t,b)*H, y2=Math.max(t,b)*H;
+    if(y2-y1<2){ y2=y1+2; }
+    var isDem = (z.kind==='demand');
+    ctx.fillStyle=isDem?COL.demand:COL.supply;
+    ctx.fillRect(0,y1,W,y2-y1);
+    ctx.save();
+    ctx.setLineDash([Math.round(lw*4),Math.round(lw*3)]);
+    ctx.strokeStyle=isDem?COL.demandLine:COL.supplyLine;
+    ctx.lineWidth=lw; ctx.globalAlpha=0.85;
+    ctx.beginPath(); ctx.moveTo(0,y1); ctx.lineTo(W,y1); ctx.moveTo(0,y2); ctx.lineTo(W,y2); ctx.stroke();
+    ctx.restore();
+    var ztxt=((isDem?'طلب':'عرض')+(z.price?'  '+z.price:''));
+    label(ztxt, pad, (y1+y2)/2, isDem?COL.demandLine:COL.supplyLine, 'left');
+  }
+
+  /* levels */
+  var levels=Array.isArray(a&&a.levels)?a.levels:[];
+  for(var j=0;j<levels.length;j++){
+    var L=levels[j]||{};
+    var yy=clamp01(L.y);
+    if(yy===null) continue;
+    var y=yy*H;
+    var isRes=(L.kind==='resistance');
+    ctx.save();
+    ctx.setLineDash([Math.round(lw*5),Math.round(lw*3)]);
+    ctx.strokeStyle=isRes?COL.resistance:COL.support;
+    ctx.lineWidth=lw;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+    ctx.restore();
+    var txt=((L.label||(isRes?'مقاومة':'دعم'))+(L.price?'  '+L.price:''));
+    label(txt, pad, y, isRes?COL.resistance:COL.support, 'left');
+  }
+
+  /* header badge */
+  var tf=(a&&a.timeframe)?String(a.timeframe):'';
+  var dirMap={up:'صاعد',down:'هابط',range:'عرضي'};
+  var d=(a&&a.trend&&dirMap[a.trend.direction])?dirMap[a.trend.direction]:'';
+  var head=[tag,tf,d].filter(Boolean).join(' · ');
+  if(head){
+    ctx.font='bold '+Math.round(fs*0.95)+'px system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif';
+    ctx.textAlign='left';
+    var tw2=ctx.measureText(head).width;
+    var bh2=Math.round(fs*1.6);
+    ctx.fillStyle='rgba(6,10,20,0.8)';
+    var bx3=W-pad-Math.round(tw2+pad*1.4), by3=H-pad-bh2;
+    roundRect(ctx,bx3,by3,Math.round(tw2+pad*1.4),bh2,Math.round(bh2*0.3)); ctx.fill();
+    ctx.strokeStyle='rgba(120,160,255,0.8)'; ctx.lineWidth=Math.max(1.5,Math.round(lw*0.7)); ctx.stroke();
+    ctx.fillStyle='#cfe0ff';
+    ctx.fillText(head,bx3+pad*0.7,by3+bh2/2+Math.round(fs*0.33));
+  }
+  return c;
+}
+
+/* ---------------- result rendering ---------------- */
+function pill(text,cls){ var s=document.createElement('span'); s.className='pill '+(cls||''); s.textContent=text; return s; }
+function card(title){ var c=document.createElement('section'); c.className='card res'; if(title){var h=document.createElement('h2'); h.textContent=title; c.appendChild(h);} return c; }
+
+function dirWord(d){ return d==='up'?'صاعد':(d==='down'?'هابط':(d==='range'?'عرضي':'')); }
+function strWord(s){ return s==='strong'?'قوي':(s==='medium'?'متوسط':(s==='weak'?'ضعيف':'')); }
+function biasWord(b){ return b==='bullish'?'الأرجح صعود':(b==='bearish'?'الأرجح هبوط':(b==='neutral'?'محيّر / عرضي':'')); }
+function biasCls(b){ return b==='bullish'?'up':(b==='bearish'?'down':'neu'); }
+
+function levelList(a){
+  var ul=document.createElement('ul'); ul.className='lv';
+  var lv=Array.isArray(a&&a.levels)?a.levels.slice():[];
+  lv.sort(function(x,y){ return (Number(x.y)||0)-(Number(y.y)||0); });
+  lv.forEach(function(L){
+    if(!L) return;
+    var li=document.createElement('li');
+    var k=document.createElement('span');
+    var isRes=L.kind==='resistance';
+    k.className='k '+(isRes?'res':'sup');
+    k.textContent=isRes?'مقاومة':'دعم';
+    li.appendChild(k);
+    var mid=document.createElement('span');
+    mid.style.flex='1';
+    mid.textContent=(L.label||'')+(L.note?(' — '+L.note):'');
+    li.appendChild(mid);
+    if(L.price){ var px=document.createElement('span'); px.className='px'; px.textContent=L.price; li.appendChild(px); }
+    ul.appendChild(li);
+  });
+  var zs=Array.isArray(a&&a.zones)?a.zones.slice():[];
+  zs.sort(function(x,y){ return (Number(x.top)||0)-(Number(y.top)||0); });
+  zs.forEach(function(Z){
+    if(!Z) return;
+    var li=document.createElement('li');
+    var k=document.createElement('span');
+    var isDem=Z.kind==='demand';
+    k.className='k '+(isDem?'dem':'supp');
+    k.textContent=isDem?'منطقة طلب':'منطقة عرض';
+    li.appendChild(k);
+    var mid=document.createElement('span');
+    mid.style.flex='1';
+    mid.textContent=(Z.label||'')+(Z.note?(' — '+Z.note):'');
+    li.appendChild(mid);
+    if(Z.price){ var px=document.createElement('span'); px.className='px'; px.textContent=Z.price; li.appendChild(px); }
+    ul.appendChild(li);
+  });
+  return ul;
+}
+
+function canvasToBlob(c){
+  return new Promise(function(res){
+    if(c.toBlob) c.toBlob(function(b){ res(b); },'image/png');
+    else { var d=c.toDataURL('image/png'); var bin=atob(d.split(',')[1]); var arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i); res(new Blob([arr],{type:'image/png'})); }
+  });
+}
+function downloadBlob(blob,name){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+}
+function shareBlob(blob,name){
+  var f;
+  try{ f=new File([blob],name,{type:blob.type||'image/png'}); }catch(e){ f=null; }
+  if(f && navigator.canShare && navigator.canShare({files:[f]}) && navigator.share){
+    return navigator.share({files:[f],title:'تحليل الشارت'}).catch(function(){});
+  }
+  downloadBlob(blob,name);
+  showAlert('warn','المشاركة مش متاحة هنا','نزّلنا الصورة على جهازك بدل المشاركة، وتقدر تبعتها من معرض الصور.');
+}
+
+function renderResults(images, parsed){
+  var box=$('results'); box.textContent='';
+  var data=parsed.value||{};
+  var arr=Array.isArray(data.images)?data.images:[];
+  var tags=images.length===2?['الفريم الأكبر','الفريم الأصغر']:['الشارت'];
+
+  images.forEach(function(im,i){
+    var a=arr[i]||{timeframe:'',trend:{},levels:[],zones:[],read:''};
+    var sec=card('');
+    var badge=document.createElement('div'); badge.className='tf-badge';
+    badge.textContent=tags[i]+(a.timeframe?(' · '+a.timeframe):'');
+    sec.appendChild(badge);
+
+    var shot=document.createElement('div'); shot.className='shot';
+    var out=document.createElement('img'); out.alt='الشارت مع المستويات';
+    shot.appendChild(out);
+    sec.appendChild(shot);
+
+    var blobs={};
+    try{
+      var c=drawAnnotated(im.img, a, tags[i]);
+      out.src=c.toDataURL('image/png');
+      canvasToBlob(c).then(function(b){ blobs.v=b; });
+    }catch(e){
+      out.src=im.dataUrl;
+    }
+
+    var acts=document.createElement('div'); acts.className='actions';
+    var bSave=document.createElement('button'); bSave.type='button'; bSave.className='btn btn-ghost btn-sm'; bSave.textContent='⬇️ حفظ الصورة';
+    bSave.onclick=function(){
+      if(blobs.v) downloadBlob(blobs.v,'chart-'+i+'-'+Date.now()+'.png');
+      else showAlert('err','الصورة مش جاهزة','جرب تحلل تاني.');
+    };
+    var bShare=document.createElement('button'); bShare.type='button'; bShare.className='btn btn-ghost btn-sm'; bShare.textContent='📤 مشاركة';
+    bShare.onclick=function(){
+      if(blobs.v) shareBlob(blobs.v,'chart-'+i+'-'+Date.now()+'.png');
+      else showAlert('err','الصورة مش جاهزة','جرب تحلل تاني.');
+    };
+    acts.appendChild(bSave); acts.appendChild(bShare);
+    sec.appendChild(acts);
+
+    var bias=document.createElement('div'); bias.className='bias';
+    if(a.trend&&a.trend.direction){
+      bias.appendChild(pill(dirWord(a.trend.direction), a.trend.direction==='up'?'up':(a.trend.direction==='down'?'down':'neu')));
+      if(a.trend.strength) bias.appendChild(pill('قوة: '+strWord(a.trend.strength)));
+    }
+    if(bias.childNodes.length) sec.appendChild(bias);
+
+    if(a.trend&&a.trend.note){ var pn=document.createElement('p'); pn.style.fontSize='14px'; pn.textContent=a.trend.note; sec.appendChild(pn); }
+    if(a.read){ var pr=document.createElement('p'); pr.style.fontSize='14.5px'; pr.textContent=a.read; sec.appendChild(pr); }
+    if((a.levels&&a.levels.length)||(a.zones&&a.zones.length)) sec.appendChild(levelList(a));
+
+    box.appendChild(sec);
+  });
+
+  var ov=data.overall;
+  if(ov){
+    var sec2=card('الخلاصة');
+    var bias2=document.createElement('div'); bias2.className='bias';
+    if(ov.bias) bias2.appendChild(pill(biasWord(ov.bias), biasCls(ov.bias)));
+    sec2.appendChild(bias2);
+    if(ov.confluence){ var p1=document.createElement('p'); p1.style.fontSize='14.5px'; p1.textContent=ov.confluence; sec2.appendChild(p1); }
+    if(ov.note){ var p2=document.createElement('p'); p2.className='hint'; p2.textContent=ov.note; sec2.appendChild(p2); }
+    box.appendChild(sec2);
+  }
+}
+
+/* ---------------- flow ---------------- */
+function setBusy(b){
+  var btn=$('btnRun');
+  btn.disabled=b;
+  btn.textContent='';
+  if(b){
+    var s=document.createElement('span'); s.className='spin'; btn.appendChild(s);
+    var t=document.createElement('span'); t.textContent='بيحلل...'; t.style.marginRight='8px'; btn.appendChild(t);
+  } else {
+    btn.textContent='حلّل الشارت';
+  }
+}
+function handleErr(e){
+  if(!e){ showAlert('err','حصل خطأ','جرب تاني.'); return; }
+  if(e.code==='NO_FILE'||e.code==='NOT_IMAGE'){ showAlert('err','الملف مش صورة','اختار صورة PNG أو JPG للشارت.'); return; }
+  if(e.code==='DECODE'){ showAlert('err','الصورة مش مقروءة','الملف تالف أو الصيغة مش مدعومة. جرّب سكرين شوت جديد.'); return; }
+  if(e.code==='BAD_KEY'||e.code==='FORBIDDEN'){ showAlert('err',e.msg,e.detail); return; }
+  if(e.code==='QUOTA'){ showAlert('warn',e.msg,e.detail); return; }
+  if(e.code&&e.msg){ showAlert('err',e.msg,e.detail); return; }
+  showAlert('err','حصل خطأ غير متوقع',String((e&&e.message)||e));
+}
+
+async function run(){
+  if(state.busy) return;
+  clearAlert();
+  var key=getKey();
+  if(!key){
+    showAlert('err','محتاج مفتاح Gemini الأول','الصق المفتاح في الكارت فوق واحفظه، وبعدها دوس حلّل تاني.');
+    try{ $('settingsCard').scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+    var ki=$('keyInput'); if(ki && ki.offsetParent) ki.focus();
+    return;
+  }
+  if(!state.htf && !state.ltf){ showAlert('err','مفيش صورة','ارفع صورة شارت واحدة على الأقل قبل التحليل.'); return; }
+
+  state.busy=true; setBusy(true);
+  $('results').textContent='';
+  try{
+    var list=[];
+    if(state.htf) list.push(state.htf);
+    if(state.ltf) list.push(state.ltf);
+    var images=[];
+    for(var i=0;i<list.length;i++){
+      var enc=encodeImage(list[i].img);
+      images.push({img:list[i].img,dataUrl:enc.dataUrl,base64:enc.base64,mime:enc.mime,width:enc.width,height:enc.height});
+    }
+    var r=await callGemini(key,images);
+    if(!r.parsed.ok){
+      var snip=(r.parsed.raw||'').slice(0,220);
+      showAlert('err','الرد مش JSON صالح','Gemini رجّع رد مش منظم، فمش هنقدر نرسم المستويات. جرب تاني. أول الرد كان: '+snip);
+      return;
+    }
+    renderResults(images,r.parsed);
+    showAlert('ok','التحليل جاهز','تم بـ '+r.model+'. المستويات والمناطق مرسومة على الصورة تحت.');
+    var first=$('results').firstChild;
+    if(first){ try{ first.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
+  }catch(e){
+    handleErr(e);
+  }finally{
+    state.busy=false; setBusy(false);
+  }
+}
+
+/* ---------------- uploads ---------------- */
+function attachPreview(which,file){
+  var slot=$(which==='htf'?'slotHtf':'slotLtf');
+  var meta=$(which==='htf'?'metaHtf':'metaLtf');
+  var prev=slot.querySelector('img.prev');
+  if(!prev){ prev=document.createElement('img'); prev.className='prev'; prev.alt=''; slot.insertBefore(prev,slot.firstChild); }
+  if(prev.dataset.url){ try{ URL.revokeObjectURL(prev.dataset.url); }catch(e){} }
+  var u=URL.createObjectURL(file);
+  prev.dataset.url=u; prev.src=u;
+  slot.classList.add('has');
+  meta.textContent=file.name+' · '+(Math.round(file.size/1024))+' كيلوبايت';
+}
+function clearSlot(which){
+  var slot=$(which==='htf'?'slotHtf':'slotLtf');
+  var meta=$(which==='htf'?'metaHtf':'metaLtf');
+  var input=$(which==='htf'?'fileHtf':'fileLtf');
+  var prev=slot.querySelector('img.prev');
+  if(prev){ if(prev.dataset.url){try{URL.revokeObjectURL(prev.dataset.url);}catch(e){}} prev.remove(); }
+  slot.classList.remove('has');
+  meta.textContent='مش مرفوعة';
+  input.value='';
+  state[which]=null;
+}
+async function onPick(which,file){
+  if(!file) return;
+  try{
+    var img=await readImage(file);
+    state[which]={file:file,img:img};
+    attachPreview(which,file);
+    clearAlert();
+  }catch(e){
+    state[which]=null;
+    handleErr(e);
+  }
+}
+
+/* ---------------- events ---------------- */
+$('fileHtf').addEventListener('change',function(ev){ onPick('htf',ev.target.files&&ev.target.files[0]); });
+$('fileLtf').addEventListener('change',function(ev){ onPick('ltf',ev.target.files&&ev.target.files[0]); });
+$('btnRun').addEventListener('click',run);
+$('btnReset').addEventListener('click',function(){ clearSlot('htf'); clearSlot('ltf'); $('results').textContent=''; clearAlert(); });
+$('btnSaveKey').addEventListener('click',function(){
+  var v=($('keyInput').value||'').trim();
+  if(!v){ showAlert('err','المفتاح فاضي','الصق المفتاح الأول.'); return; }
+  if(v.length<20){ showAlert('err','المفتاح شكله قصير','مفاتيح Gemini بتبدأ بـ AIza وطولها حوالي 39 حرف. اتأكد إنك ناسخه كامل.'); return; }
+  saveKey(v);
+  $('keyInput').value='';
+  refreshKeyUI();
+  showAlert('ok','المفتاح اتحفظ','متخزن على الجهاز ده بس. جرب تحلل صورة عشان نتأكد إنه شغال.');
+});
+$('btnChangeKey').addEventListener('click',function(){
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  refreshKeyUI();
+  var ki=$('keyInput'); if(ki) ki.focus();
+});
+$('btnDelKey').addEventListener('click',function(){
+  dropKey(); refreshKeyUI();
+  showAlert('warn','المفتاح اتحذف','لو عايز تحلل تاني هتحتاج تدخل المفتاح من جديد.');
+});
+$('btnGetKey').addEventListener('click',function(){ window.open('https://aistudio.google.com/apikey','_blank','noopener'); });
+$('btnSettings').addEventListener('click',function(){
+  var c=$('settingsCard');
+  try{ c.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+  var ki=$('keyInput'); if(ki && ki.offsetParent) ki.focus();
+});
+
+refreshKeyUI();
+})();
+</script>
+</body>
+</html>
